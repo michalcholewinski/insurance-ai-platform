@@ -34,6 +34,21 @@ jobs:
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
+      - name: Verify bootstrap state isolation
+        run: |
+          if aws s3api head-object \
+            --bucket insurance-ai-terraform-state-549035589261 \
+            --key bootstrap/terraform.tfstate \
+            2>access-error.log; then
+            echo "SECURITY FAILURE: Bootstrap state is accessible"
+            exit 1
+          elif grep -Eq '403|AccessDenied|Forbidden' access-error.log; then
+            echo "SUCCESS: Bootstrap state access denied"
+          else
+            cat access-error.log
+            exit 1
+          fi
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:

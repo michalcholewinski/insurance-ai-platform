@@ -186,7 +186,7 @@ GitHub Actions is selected for CI/CD simplicity and public repository integratio
 
 ### Phase 1: Core AI Platform (MVP)
 
-- [ ] Minimal AWS foundation, Terraform state, IAM and GitHub Actions OIDC
+- [X] Minimal AWS foundation, Terraform state, IAM and GitHub Actions OIDC
 - [ ] Asynchronous ticket processing and structured output
 - [ ] MCP integration and progressive tool discovery
 - [ ] Versioned ticket dataset, prompt and model comparisons

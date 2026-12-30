@@ -220,14 +220,23 @@ The initial learning sprint prioritizes AI engineering over infrastructure bread
 
 ## Architecture Decisions
 
-Architectural decisions will be documented as ADRs, including context, alternatives, consequences and validation criteria.
+Significant decisions are documented as Architecture Decision Records, including context, alternatives, consequences and validation criteria. The [ADR index](docs/adr/README.md) lists each decision with its decision status and its implementation status. An accepted decision describes the agreed direction and does not imply that the functionality has been built.
 
-Initial topics include:
+Documented decisions:
 
-- Asynchronous versus synchronous AI processing.
-- SQS Standard versus FIFO queues and alternative messaging systems.
-- Idempotency and duplicate inference costs.
-- Serverless versus container-based execution.
+- [Serverless versus container-based execution](docs/adr/0001-serverless-architecture.md)
+- [Terraform remote state](docs/adr/0002-terraform-remote-state.md)
+- [CI/CD authentication through OIDC federation](docs/adr/0003-github-actions-oidc.md)
+- [Bootstrap and workload separation](docs/adr/0004-bootstrap-workload-separation.md)
+- [Asynchronous versus synchronous AI processing](docs/adr/0005-asynchronous-ticket-processing.md)
+- [SQS Standard versus FIFO queues and alternative messaging systems](docs/adr/0006-sqs-standard-vs-fifo.md)
+- [Retries and dead-letter queues](docs/adr/0007-retry-and-dead-letter-queues.md)
+- [Ticket persistence in DynamoDB](docs/adr/0008-dynamodb-persistence.md) and its [capacity mode](docs/adr/0009-dynamodb-on-demand-capacity.md)
+- [Idempotency and duplicate inference costs](docs/adr/0010-lease-based-idempotency.md) (proposed)
+- [LLM result persistence versus caching](docs/adr/0011-llm-result-persistence.md) (proposed)
+
+Planned topics:
+
 - Model routing and budget enforcement.
 - Progressive MCP tool discovery.
 - Hybrid retrieval and document-level access control.

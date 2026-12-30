@@ -56,7 +56,7 @@ sequenceDiagram
 - `aud` must be `sts.amazonaws.com`, so tokens issued for another audience are rejected.
 - `sub` must identify this repository and `refs/heads/main`. It uses GitHub's immutable subject format, which includes the numeric owner and repository IDs. A recreated account or repository with the same name therefore does not match.
 
-**Authorization** is settled separately by the policies attached to the role, which currently cover [demo state](../../infrastructure/bootstrap/github-permissions.tf) and [demo queues](../../infrastructure/bootstrap/github-sqs-permissions.tf). A valid token grants nothing beyond them.
+**Authorization** is settled separately by the policies attached to the role, which currently cover [demo state](../../infrastructure/bootstrap/github-permissions.tf), [demo queues](../../infrastructure/bootstrap/github-sqs-permissions.tf) and the [demo table](../../infrastructure/bootstrap/github-dynamodb-permissions.tf). A valid token grants nothing beyond them.
 
 The role's maximum session duration is one hour.
 

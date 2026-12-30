@@ -15,12 +15,12 @@ An ADR is written when a choice is costly to reverse, affects several components
 | [0005](0005-asynchronous-ticket-processing.md) | Adopt asynchronous ticket processing | Accepted | Partial: queues only |
 | [0006](0006-sqs-standard-vs-fifo.md) | Use Amazon SQS Standard queues instead of FIFO | Accepted | Queues defined, no producer or consumer |
 | [0007](0007-retry-and-dead-letter-queues.md) | Implement retry and dead-letter queue strategies | Accepted for queue topology, Proposed for application retries | Partial: queues only |
-| [0008](0008-dynamodb-persistence.md) | Use DynamoDB for ticket persistence | Accepted | Local only: table definition not committed |
-| [0009](0009-dynamodb-on-demand-capacity.md) | Use on-demand DynamoDB capacity | Accepted | Local only: table definition not committed |
-| [0010](0010-lease-based-idempotency.md) | Implement lease-based idempotency | Proposed | Not started |
+| [0008](0008-dynamodb-persistence.md) | Use DynamoDB for ticket persistence | Accepted | Partial: table deployed, no application code |
+| [0009](0009-dynamodb-on-demand-capacity.md) | Use on-demand DynamoDB capacity | Accepted | Implemented for the demo |
+| [0010](0010-lease-based-idempotency.md) | Implement lease-based idempotency | Proposed | Not complete: core conditional writes [validated with the AWS CLI](../experiments/2026-12-30-dynamodb-lease-idempotency.md), Lambda integration pending |
 | [0011](0011-llm-result-persistence.md) | Persist LLM results instead of introducing a dedicated cache | Proposed | Not started |
 
-Implementation status was checked on 2026-12-30 against tracked files at commit `99059ec`. **Local only** marks configuration that exists as an uncommitted change and is not visible in the repository. No status confirms that resources are deployed in AWS.
+Implementation status was checked on 2026-12-30 against tracked files at commit `dc13a3e`. The DynamoDB table was also confirmed as deployed. For other resources, the status describes committed configuration and does not confirm deployment.
 
 ## Decision Status and Implementation Status
 
@@ -33,7 +33,7 @@ These are independent. **Decision status** says whether the team has agreed on a
 | Deprecated | No longer recommended, with no direct replacement |
 | Superseded | Replaced by a newer ADR, which is linked |
 
-"Implemented" means that the configuration or code is committed. It does not mean that the experiments in the Validation section have been run.
+"Implemented" means that the configuration or code is committed. It does not mean that the experiments in the Validation section have been run. Completed experiments are reported in `docs/experiments/` and linked from the relevant ADR.
 
 ## Working with ADRs
 

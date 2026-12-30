@@ -6,7 +6,7 @@
 
 **Date:** 2026-12-30
 
-**Implementation:** Local only. `infrastructure/environments/demo/dynamodb.tf` sets `billing_mode = "PAY_PER_REQUEST"` as an uncommitted change. It is absent from the committed repository, and deployment has not been confirmed.
+**Implementation:** Implemented for the demo. [dynamodb.tf](../../infrastructure/environments/demo/dynamodb.tf) sets `billing_mode = "PAY_PER_REQUEST"`, and the deployed table uses on-demand capacity.
 
 ## Context
 

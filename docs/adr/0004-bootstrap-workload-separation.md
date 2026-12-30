@@ -63,7 +63,7 @@ Two rules follow:
 - Queue names are repeated in [IAM policies](../../infrastructure/bootstrap/github-sqs-permissions.tf) and in the workload, so they can drift.
 - Bootstrap changes depend on an administrator and do not pass through a pipeline.
 
-The first cost is visible now. A local, uncommitted change in `infrastructure/environments/demo/dynamodb.tf` defines a DynamoDB table, but bootstrap grants the deployment role no DynamoDB permissions. Unless access exists outside this repository, a deployment that includes this change will be denied when it tries to create the table.
+The first cost has already appeared. Adding the DynamoDB table in [dynamodb.tf](../../infrastructure/environments/demo/dynamodb.tf) also required a separate bootstrap change, [github-dynamodb-permissions.tf](../../infrastructure/bootstrap/github-dynamodb-permissions.tf), before the deployment role could manage it.
 
 A related tension lies ahead. Lambda functions need execution roles, so the pipeline will need either limited IAM permissions, such as `iam:PassRole` for named roles, or roles created in bootstrap. Creating the roles in bootstrap best preserves rule 1.
 

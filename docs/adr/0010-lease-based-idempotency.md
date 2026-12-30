@@ -6,7 +6,7 @@
 
 **Date:** 2026-12-30
 
-**Implementation:** Not started. No worker exists. The table definition is a local, uncommitted change in `infrastructure/environments/demo/dynamodb.tf`. Its key supports this design, and non-key attributes need no schema change.
+**Implementation:** Not complete. The supporting table is deployed from [dynamodb.tf](../../infrastructure/environments/demo/dynamodb.tf), and basic lease acquisition and stale writer rejection were validated manually with the AWS CLI. No worker code exists, and Lambda integration is pending.
 
 ## Context
 
@@ -244,13 +244,41 @@ No ordering of these steps closes the window, because the model call and the Dyn
 
 ## Validation
 
-Nothing in this section has been executed. Each test should count model calls through a stub.
+### Executed experiments
+
+Both experiments ran on 2026-12-30 against the deployed `insurance-ai-demo-tickets` table. Commands and details are in the [experiment report](../experiments/2026-12-30-dynamodb-lease-idempotency.md).
+
+| Experiment | Observed | Result |
+| --- | --- | --- |
+| 1. Concurrent lease acquisition | Worker A acquired the lease. Worker B received `ConditionalCheckFailedException`. The record showed `PROCESSING`, `lockOwner` `worker-A` and `leaseVersion` 1 | **PASS** |
+| 2. Lease expiration and stale writer protection | After worker A's lease expired, worker B acquired the ticket and `leaseVersion` rose from 1 to 2. Worker A's write with version 1 was rejected with `ConditionalCheckFailedException`. Worker B stored its result with version 2, leaving the record `COMPLETED` with "Result from Worker B" | **PASS** |
+
+Each mechanism contributed differently:
+
+- **Atomic conditional writes** let DynamoDB choose one owner, with no gap between checking and writing.
+- **The expiring lease** let worker B take over without cooperation from worker A.
+- **Ownership and state checks** limited completion to the current owner of a ticket still in `PROCESSING`.
+- **The fencing token** distinguished the new lease from the old one.
+
+**Limitations**
+
+- Workers were simulated with AWS CLI commands, not Lambda invocations, and no real LLM call was made.
+- The stale writer test validates the combined ownership, state and version check. Worker A's owner ID alone would have failed the condition, so the fencing token was not tested in isolation.
+- The results do not establish exactly-once LLM invocation. The failure window described above remains.
+- Load, application-level retries, `inputHash` validation and crash recovery still need implementation and validation.
+- Duplicate delivery after completion has not been tested.
+
+### Proposed experiments
+
+None of the following has been executed. Tests that involve a worker should count model calls through a stub.
 
 | Experiment | Pass criterion |
 | --- | --- |
+| Stale `leaseVersion` with an unchanged `lockOwner` | Write rejected because of the version alone |
+| Duplicate delivery after completion | Message acknowledged, no model call, stored result unchanged |
 | 50 concurrent deliveries of one ticket | One acquisition succeeds, one model call, one result |
 | Crash injected at each step of the matrix | Observed outcome matches the matrix |
-| Worker paused beyond its lease and replaced | Late complete, fail and release writes are all rejected |
+| Lambda worker paused beyond its lease and replaced | Late complete, fail and release writes are all rejected |
 | Different payload sent for a `PROCESSING`, `COMPLETED` and `FAILED` ticket | Rejected each time, with no model call and no change to the record |
 | DLQ handler runs during a valid lease | Ticket is not marked `FAILED`, and the worker completes |
 | Repeated crashes after reservation | Model requests never exceed the configured budget |

@@ -6,7 +6,7 @@
 
 **Date:** 2026-12-30
 
-**Implementation:** Not started. The table is defined only as a local, uncommitted change in `infrastructure/environments/demo/dynamodb.tf`, and nothing writes results.
+**Implementation:** Not started. The table is deployed from [dynamodb.tf](../../infrastructure/environments/demo/dynamodb.tf), but no application code writes results to it.
 
 ## Context
 

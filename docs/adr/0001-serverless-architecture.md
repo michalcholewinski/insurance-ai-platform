@@ -6,7 +6,7 @@
 
 **Date:** 2026-12-30
 
-**Implementation:** Partial. The [SQS queues](../../infrastructure/environments/demo/sqs.tf) are defined in committed Terraform. A DynamoDB table exists only as a local, uncommitted change. No Lambda function, API Gateway or Bedrock integration exists in the repository yet.
+**Implementation:** Partial. The [SQS queues](../../infrastructure/environments/demo/sqs.tf) and [DynamoDB table](../../infrastructure/environments/demo/dynamodb.tf) are defined in Terraform. No Lambda function, API Gateway or Bedrock integration exists in the repository yet.
 
 ## Context
 

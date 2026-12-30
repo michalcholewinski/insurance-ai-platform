@@ -6,7 +6,7 @@
 
 **Date:** 2026-12-30
 
-**Implementation:** Local only. `infrastructure/environments/demo/dynamodb.tf` defines the table as an uncommitted change and is absent from the committed repository. The deployment role has no DynamoDB permissions in this repository, and no application code uses the table.
+**Implementation:** Partial. The table is defined in [dynamodb.tf](../../infrastructure/environments/demo/dynamodb.tf) and deployed to the demo environment. Scoped deployment permissions are defined in [github-dynamodb-permissions.tf](../../infrastructure/bootstrap/github-dynamodb-permissions.tf). No application code uses the table yet.
 
 ## Context
 
@@ -55,6 +55,25 @@ Store ticket state and results in one DynamoDB table with `ticketId` (string) as
 
 Single-item conditional writes are atomic, so the current design needs no DynamoDB transactions. They would be needed if a state change also had to write an audit record or an outbox entry.
 
+### Encryption at rest
+
+Use the default AWS owned key for the demo environment. Terraform expresses this as `server_side_encryption { enabled = false }`.
+
+**This setting does not disable encryption.** DynamoDB always encrypts table data at rest. In the Terraform provider, `enabled` only selects the type of key: `false` uses an AWS owned key, while `true` uses an AWS KMS key, which is the AWS managed key unless `kms_key_arn` is set.
+
+| Criterion | AWS owned key | AWS managed key (`aws/dynamodb`) | Customer managed key |
+| --- | --- | --- | --- |
+| Security control | Encryption only; key policy not visible | Key policy visible but not editable | Key policy, grants and key disabling controlled by the customer |
+| Auditability | Key use not visible to the customer | Key use recorded in AWS CloudTrail | Key use recorded in AWS CloudTrail |
+| Operational responsibility | AWS | AWS, including rotation | Customer: policy, rotation settings, access and deletion safeguards |
+| Cost | No KMS charge | KMS request charges can apply | Monthly key charge and KMS request charges |
+
+All three protect data at rest with AES-256. The difference is who controls the key and who can audit its use, not the strength of the encryption. None of them replaces IAM: a principal with permission to read the table receives decrypted data.
+
+The default suits this environment because the data is synthetic, the table is disposable, and no requirement calls for key-level audit or revocation. A KMS key would add cost and possible failure modes without reducing a risk that matters here.
+
+For production, evaluate a customer managed key if policy requires control over key access, evidence of key use, or the ability to revoke access by disabling the key. An AWS managed key is a middle option that adds an audit trail but little control. The key type of an existing table can be changed later.
+
 ## Consequences
 
 ### Positive
@@ -74,21 +93,33 @@ Single-item conditional writes are atomic, so the current design needs no Dynamo
 
 | Risk | Mitigation | State |
 | --- | --- | --- |
-| Deployment fails for lack of permissions | Add scoped DynamoDB permissions in bootstrap before deploying | Required, not done |
+| Deployment fails for lack of permissions | Scoped DynamoDB permissions in bootstrap ([github-dynamodb-permissions.tf](../../infrastructure/bootstrap/github-dynamodb-permissions.tf)) | In place |
 | Reporting needs lead to table scans | Add an index per proven query, or export to S3 for analytics | Proposed |
-| Stored tickets contain personal data | Encryption at rest is configured. Define retention and restrict reads by role before using real data | Partial |
-| Encryption setting adds cost without a stated need | `enabled = true` selects the AWS managed KMS key instead of the AWS owned key, which has no KMS charge. Confirm that this is intended | Open question |
+| Stored tickets contain personal data | DynamoDB encrypts data at rest by default. Define retention and restrict reads by role before using real data | Partial |
+| `enabled = false` is misread as unencrypted storage | Document the meaning here and in reviews | In place |
+| Demo key choice is carried into production | Review the key type before storing real customer data | Proposed |
 | Result schemas drift | Store schema, prompt and model versions with each result | Proposed |
 
 ## Validation
 
-**Confirmed by inspection of the local, uncommitted file:** the table uses `ticketId` as its only key and defines no index, stream or TTL.
+**Confirmed for the deployed table on 2026-12-30:**
+
+| Property | Value |
+| --- | --- |
+| Table name | `insurance-ai-demo-tickets` |
+| Status | `ACTIVE` |
+| Billing mode | `PAY_PER_REQUEST` |
+| Partition key | `ticketId` (String) |
+
+**Confirmed by inspection of Terraform:** the table has no sort key, secondary index, stream or TTL. It uses the AWS owned encryption key, and point-in-time recovery and deletion protection are disabled ([ADR-0009](0009-dynamodb-on-demand-capacity.md)).
+
+**Executed:** two simulated workers competed for the same ticket, and exactly one conditional write succeeded. See the [experiment report](../experiments/2026-12-30-dynamodb-lease-idempotency.md).
 
 **Proposed:**
 
 | Experiment | Pass criterion |
 | --- | --- |
-| Many workers acquire the same ticket at once | Exactly one conditional write succeeds |
+| Many workers, beyond the two already tested, acquire the same ticket at once | Exactly one conditional write succeeds |
 | Read status immediately after completion with both consistency modes | Strong reads always return the result; staleness of eventual reads is recorded |
 | Measure item size over the synthetic dataset | Largest item stays well below 400 KB |
 
@@ -107,5 +138,6 @@ Prefer a relational database if:
 - [DynamoDB read consistency](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
 - [DynamoDB constraints](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html)
 - [DynamoDB encryption at rest](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/encryption.howitworks.html)
+- [AWS KMS keys: customer managed, AWS managed and AWS owned](https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html)
 - [Amazon RDS for PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html)
 - [Terraform aws_dynamodb_table](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dynamodb_table)

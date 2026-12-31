@@ -35,7 +35,8 @@ data "aws_iam_policy_document" "github_lambda" {
       "lambda:GetFunctionCodeSigningConfig",
       "lambda:ListTags",
       "lambda:TagResource",
-      "lambda:UntagResource"
+      "lambda:UntagResource",
+      "lambda:ListVersionsByFunction",
     ]
 
     resources = [

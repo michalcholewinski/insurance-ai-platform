@@ -78,7 +78,6 @@ htmlcov/
 CLAUDE.local.md
 .mcp.local.json
 .mcp.json
-models/
 chroma_db/
 vector_store/
 data/raw/

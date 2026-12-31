@@ -14,7 +14,7 @@ resource "aws_sqs_queue" "tickets" {
 
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.tickets_dlq.arn
-    maxReceiveCount     = 3
+    maxReceiveCount     = 5
   })
 }
 
